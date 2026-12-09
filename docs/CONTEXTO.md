@@ -1,7 +1,7 @@
 # Contexto do projeto — Todo Tracker
 
 Documento para retomar o trabalho em outra máquina ou numa nova sessão do Claude sem o histórico da conversa.
-Leia junto com `AGENTS.md` (regras do template Expo). Atualizado em 2026-11-20.
+Leia junto com `AGENTS.md` (regras do template Expo). Atualizado em 2026-11-27.
 
 ## 1. Produto
 
@@ -85,7 +85,7 @@ App Android pessoal de **hábitos + tarefas**, "hábitos como commits", com a id
   - `import/namespace` dá falso positivo em `Notifications.AndroidImportance`; já está suprimido na linha.
 - **Windows:**
   - Scripts Python que escrevem arquivo precisam de `newline=''`, ou gravam CRLF e o prettier/lint reclama. Para corrigir, `npx prettier --write <arquivos>`.
-  - Os avisos de CRLF do git são esperados.
+  - O `.gitattributes` (`* text=auto eol=lf`) força LF no checkout mesmo com `core.autocrlf=true`. Sem ele, o lint acusa milhares de erros `Delete ␍`.
 
 ### Comandos
 
@@ -100,7 +100,7 @@ npx expo-doctor
 npx expo install <pkg>    # sempre use isto, não npm add
 ```
 
-Antes de dar uma tarefa como pronta, rode typecheck, lint e testes. Na última verificação: 31 suítes, 279 testes passando.
+Antes de dar uma tarefa como pronta, rode typecheck, lint e testes. Na última verificação: 31 suítes, 281 testes passando.
 
 ## 3. Histórico
 
@@ -115,6 +115,8 @@ Antes de dar uma tarefa como pronta, rode typecheck, lint e testes. Na última v
 | 2779cab | 6: cronômetro para hábitos de tempo |
 | 17306c9 | 7: notificações + EAS (validado no aparelho em 2026-11-25) |
 | (seguinte) | 8: exportar backup e tema persistido (validado no aparelho em 2026-11-26), ver §4b |
+| (seguinte) | `.gitattributes` com LF (o lint quebrava no Windows com `autocrlf`) |
+| (seguinte) | 7b: alarme exato nos lembretes (**falta validar no aparelho**, ver §4) |
 
 ## 4. Fase 7: notificações (concluída)
 
@@ -153,7 +155,17 @@ Arquivos em `src/features/notifications/`:
 - Lembretes disparam com o app fechado.
 - **Commitar** pela notificação registra o commit e **Concluir** fecha a tarefa.
 - Ao bater a meta, o lembrete do dia deixa de tocar.
-- Sem alarme exato (`SCHEDULE_EXACT_ALARM`): o Android pode atrasar alguns minutos. Se o atraso incomodar, avaliar `delivery: 'alarmClock'`.
+- Sem alarme exato (`SCHEDULE_EXACT_ALARM`): o Android pode atrasar alguns minutos. Para eliminar o atraso, veio a 7b, logo abaixo.
+
+### 7b: alarme exato (falta validar no aparelho)
+
+- **Causa provável:** sem `SCHEDULE_EXACT_ALARM`, o `expo-notifications` (58.1.9) agenda com `setAndAllowWhileIdle`, que é inexato. Com o app fechado, o Android pode atrasar bastante.
+- **Mudanças:**
+  - `app.json` declara `android.permission.SCHEDULE_EXACT_ALARM`. Isso muda o manifesto, então **exige um novo APK de desenvolvimento**.
+  - Os agendamentos usam `delivery: 'alarmClock'` (`setAlarmClock`), que o Android não adia por bateria. Sem a permissão, a biblioteca cai sozinha para `bestEffort`. Efeito colateral: o ícone de alarme aparece na barra de status.
+  - `planNotifications` recebe `exact` e põe o modo (`exact`/`best`) no `data.sig`. Quando a permissão muda, a reconciliação reagenda tudo, porque um alarme criado sem a permissão continua inexato.
+  - O card de Ajustes mostra "Horário: Exato/Aproximado" e o botão **Liberar horário exato** (`requestExactAlarmPermissionsAsync`). No Android 14 ou mais novo, a permissão vem negada por padrão.
+- **Validar no aparelho:** gerar o APK, liberar o horário exato e conferir se os lembretes chegam na hora, sem o atraso de alguns minutos.
 - **Decisão já tomada:** os botões da notificação abrem o app, porque é o caminho confiável. Rodar a ação sem abrir o app exigiria `expo-task-manager`, que não instalamos.
 
 ### EAS / build
@@ -195,7 +207,8 @@ Arquivos em `src/features/notifications/`:
 
 ## 5. Pendências
 
-1. Release pelo GitHub (§4): workflow pronto e commitado localmente; falta push, disparo manual de teste, primeira tag (proposta `v1.0.0`) e validar a instalação por cima. Decidir se separa o pacote do APK de desenvolvimento.
+1. Validar no aparelho o alarme exato (§4, 7b): gerar um novo APK de desenvolvimento, liberar o horário exato em Ajustes e conferir se os lembretes chegam na hora.
+2. Release pelo GitHub (§4): workflow pronto e commitado localmente; falta push, disparo manual de teste, primeira tag (proposta `v1.0.0`) e validar a instalação por cima. Decidir se separa o pacote do APK de desenvolvimento.
 
 ## 6. Regras de trabalho com o usuário
 

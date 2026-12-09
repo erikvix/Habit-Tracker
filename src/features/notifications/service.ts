@@ -59,8 +59,22 @@ export async function ensurePermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+/** O Android permite alarme exato? Sem isso, os lembretes chegam em horário aproximado. */
+export async function getExactAlarmPermission(): Promise<boolean> {
+  return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+}
+
+/**
+ * Abre a tela do Android para liberar alarmes exatos; true se ficou liberado.
+ * Rejeita se o APK não declara SCHEDULE_EXACT_ALARM (build anterior à permissão no app.json).
+ */
+export async function requestExactAlarmPermission(): Promise<boolean> {
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+}
+
 async function doSync(repos: Repositories): Promise<void> {
   if ((await getPermission()) !== 'granted') return;
+  const exact = await getExactAlarmPermission();
   const now = new Date();
   const today = toLocalDate(now);
 
@@ -74,6 +88,7 @@ async function doSync(repos: Repositories): Promise<void> {
 
   const planned = planNotifications({
     now,
+    exact,
     habits: histories
       .filter((h) => byHabit.has(h.habit.id))
       .map((history) => ({ history, reminders: byHabit.get(history.habit.id)! })),
@@ -104,6 +119,9 @@ async function doSync(repos: Repositories): Promise<void> {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: p.at,
         channelId: CHANNEL_ID,
+        // setAlarmClock(): o Android não adia por economia de bateria. Sem a permissão de
+        // alarme exato, o expo-notifications cai sozinho para 'bestEffort'.
+        delivery: 'alarmClock',
       },
     });
   }
@@ -172,6 +190,7 @@ export async function scheduleTestNotification(): Promise<Date> {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: at.getTime(),
       channelId: CHANNEL_ID,
+      delivery: 'alarmClock',
     },
   });
   return at;

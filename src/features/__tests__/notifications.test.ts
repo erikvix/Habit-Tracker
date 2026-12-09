@@ -168,6 +168,28 @@ describe('reconcile', () => {
     expect(ids(r.schedule)).toEqual([a.id]);
   });
 
+  it('alarme exato liberado depois: reagenda tudo (mesmos ids)', () => {
+    const exact = plan({
+      habits: [{ history: h, reminders: [1200] }],
+      horizonDays: 2,
+      exact: true,
+    });
+    expect(ids(exact)).toEqual(ids(planned));
+    const r = reconcile(
+      exact,
+      planned.map((p) => ({ id: p.id, sig: p.data.sig })),
+    );
+    expect(r.cancel).toEqual(ids(planned));
+    expect(ids(r.schedule)).toEqual(ids(planned));
+  });
+
+  it('modo entra na assinatura das tarefas também', () => {
+    const task = { id: 't', title: 'T', dueDate: TODAY, dueMinute: 900 };
+    const best = plan({ habits: [], tasks: [task] });
+    const exact = plan({ habits: [], tasks: [task], exact: true });
+    expect(best[0]!.data.sig).not.toBe(exact[0]!.data.sig);
+  });
+
   it('tudo certo: nada a fazer', () => {
     const r = reconcile(
       planned,

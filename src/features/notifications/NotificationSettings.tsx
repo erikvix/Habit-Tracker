@@ -7,14 +7,17 @@ import { toLocalDate } from '@/domain/localDate';
 import { AppText } from '@/ui/components/AppText';
 import { Button } from '@/ui/components/Button';
 import { Card } from '@/ui/components/Card';
+import { useDialog } from '@/ui/dialog/DialogProvider';
 import { useTheme } from '@/ui/theme/ThemeProvider';
 import { space } from '@/ui/theme/tokens';
 
 import { formatShortDate } from '../shared/model';
 import {
   ensurePermission,
+  getExactAlarmPermission,
   getPermission,
   listScheduled,
+  requestExactAlarmPermission,
   scheduleTestNotification,
   syncNotifications,
   type PermissionState,
@@ -41,11 +44,13 @@ export function NotificationSettings() {
   const { colors } = useTheme();
   const repos = useRepositories();
   const client = useQueryClient();
+  const dialog = useDialog();
   const [testAt, setTestAt] = useState<Date | null>(null);
   const status = useQuery({
     queryKey: KEY,
     queryFn: async () => ({
       permission: await getPermission(),
+      exact: await getExactAlarmPermission(),
       scheduled: await listScheduled(),
     }),
   });
@@ -64,6 +69,19 @@ export function NotificationSettings() {
   };
   const allow = async () => {
     if (await ensurePermission()) await syncNotifications(repos);
+    await client.invalidateQueries({ queryKey: KEY });
+  };
+  const allowExact = async () => {
+    try {
+      // A volta ao app também reconcilia (NotificationsBridge); aqui garante a ordem.
+      if (await requestExactAlarmPermission()) await syncNotifications(repos);
+    } catch (e) {
+      dialog.showError('Não foi possível abrir o ajuste')(
+        new Error(
+          `Este APK não declara a permissão de alarme exato. Gere um novo APK de desenvolvimento. (${(e as Error).message})`,
+        ),
+      );
+    }
     await client.invalidateQueries({ queryKey: KEY });
   };
 
@@ -88,6 +106,30 @@ export function NotificationSettings() {
       </View>
       {permission === 'granted' ? (
         <>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+            <AppText variant="muted">Horário</AppText>
+            <AppText
+              style={{
+                fontWeight: '600',
+                color: status.data!.exact ? colors.success : colors.attention,
+              }}
+            >
+              {status.data!.exact ? 'Exato' : 'Aproximado'}
+            </AppText>
+          </View>
+          {status.data!.exact ? null : (
+            <>
+              <AppText variant="caption">
+                Sem alarme exato, o Android pode atrasar os lembretes com o app fechado.
+              </AppText>
+              <Button
+                kind="primary"
+                icon="clock"
+                title="Liberar horário exato"
+                onPress={() => void allowExact()}
+              />
+            </>
+          )}
           <AppText variant="caption">
             {status.data!.scheduled.length} lembrete(s) agendado(s) para os próximos 14 dias. Abra o
             app de vez em quando para renovar a agenda.

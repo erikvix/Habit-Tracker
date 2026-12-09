@@ -38,6 +38,11 @@ export interface PlanInput {
   /** Tarefas abertas. */
   tasks: { id: string; title: string; dueDate: LocalDate | null; dueMinute: number | null }[];
   horizonDays?: number;
+  /**
+   * O Android permite alarme exato agora? Entra na assinatura: quando a permissão muda,
+   * tudo é reagendado (um alarme criado sem ela continua inexato mesmo depois de concedida).
+   */
+  exact?: boolean;
 }
 
 /**
@@ -69,6 +74,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
   const horizon = input.horizonDays ?? HORIZON_DAYS;
   const nowMs = now.getTime();
   const today = toLocalDate(now, rolloverHour);
+  const mode = input.exact ? 'exact' : 'best';
   const out: PlannedNotification[] = [];
 
   for (const { history, reminders } of input.habits) {
@@ -90,7 +96,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
           title: habit.name,
           body,
           category: habit.goalType === 'time' ? undefined : CATEGORY.commit,
-          data: { kind: 'habit', habitId: habit.id, date, sig: `${habit.name}|${body}` },
+          data: { kind: 'habit', habitId: habit.id, date, sig: `${mode}|${habit.name}|${body}` },
         });
       }
     }
@@ -107,7 +113,7 @@ export function planNotifications(input: PlanInput): PlannedNotification[] {
       title: t.title,
       body,
       category: CATEGORY.task,
-      data: { kind: 'task', taskId: t.id, sig: `${t.title}|${body}` },
+      data: { kind: 'task', taskId: t.id, sig: `${mode}|${t.title}|${body}` },
     });
   }
 
