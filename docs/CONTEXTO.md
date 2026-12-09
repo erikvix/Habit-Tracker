@@ -1,7 +1,7 @@
 # Contexto do projeto — Todo Tracker
 
 Documento para retomar o trabalho em outra máquina ou numa nova sessão do Claude sem o histórico da conversa.
-Leia junto com `AGENTS.md` (regras do template Expo). Atualizado em 2026-11-27.
+Leia junto com `AGENTS.md` (regras do template Expo). Atualizado em 2026-12-09.
 
 ## 1. Produto
 
@@ -114,9 +114,11 @@ Antes de dar uma tarefa como pronta, rode typecheck, lint e testes. Na última v
 | 9503525 | 5: métricas e visão geral |
 | 2779cab | 6: cronômetro para hábitos de tempo |
 | 17306c9 | 7: notificações + EAS (validado no aparelho em 2026-11-25) |
-| (seguinte) | 8: exportar backup e tema persistido (validado no aparelho em 2026-11-26), ver §4b |
-| (seguinte) | `.gitattributes` com LF (o lint quebrava no Windows com `autocrlf`) |
-| (seguinte) | 7b: alarme exato nos lembretes (**falta validar no aparelho**, ver §4) |
+| 2d1b223 | 8: exportar backup e tema persistido (validado no aparelho em 2026-11-26), ver §4b |
+| da6a179 | release do APK via GitHub Actions (Gradle); tag `v1.0.0` |
+| 2d00bbc | logo só com as bolinhas de commit |
+| 69fb400 | `.gitattributes` com LF (o lint quebrava no Windows com `autocrlf`) |
+| 49a742a | 7b: alarme exato nos lembretes (**falta validar no aparelho**, ver §4) |
 
 ## 4. Fase 7: notificações (concluída)
 
@@ -189,7 +191,7 @@ Arquivos em `src/features/notifications/`:
     - assina o release com a keystore se `ANDROID_KEYSTORE_PATH` existir; sem ela, fica a chave de debug do template (local/EAS inalterados);
     - `APP_VERSION_NAME` / `APP_VERSION_CODE` sobrepõem `version` / `android.versionCode`.
   - Secrets do repositório (criados pelo usuário): `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A keystore é a mesma baixada da Expo (`eas credentials`); outra chave impede instalar por cima e perder os dados não tem volta (não há importação).
-  - **Ainda não rodou no GitHub** (depende de push autorizado). Validar: disparo manual verde → tag → instalar por cima do app atual.
+  - **Já rodou no GitHub (2026-11-26):** o disparo manual passou, e a tag `v1.0.0` publicou a GitHub Release com `todo-tracker-v1.0.0.apk`. Não está registrado se a instalação por cima do app atual foi validada.
   - Pendente: separar o pacote do APK de desenvolvimento (ex.: `dev.local.todotracker.dev`). Hoje dev e release têm o mesmo pacote e a mesma chave, então o APK de release substitui o dev client.
 
 ## 4b. Fase 8: backup e ajustes
@@ -208,7 +210,11 @@ Arquivos em `src/features/notifications/`:
 ## 5. Pendências
 
 1. Validar no aparelho o alarme exato (§4, 7b): gerar um novo APK de desenvolvimento, liberar o horário exato em Ajustes e conferir se os lembretes chegam na hora.
-2. Release pelo GitHub (§4): workflow pronto e commitado localmente; falta push, disparo manual de teste, primeira tag (proposta `v1.0.0`) e validar a instalação por cima. Decidir se separa o pacote do APK de desenvolvimento.
+2. Push dos commits locais (`69fb400`, `49a742a` e esta atualização). A máquina atual ainda não tem credencial do GitHub: rodar `gh auth login`.
+3. Release (§4): a `v1.0.0` já saiu. Falta:
+   - confirmar que o APK de release instala por cima sem perder os dados;
+   - decidir se separa o pacote do APK de desenvolvimento;
+   - gerar a próxima tag (ex.: `v1.0.1`) para levar o alarme exato ao APK de release.
 
 ## 6. Regras de trabalho com o usuário
 
